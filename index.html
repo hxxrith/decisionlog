@@ -57,8 +57,12 @@
 </div>
 
 <script>
-const OK = new Set(["ok","solved","fixed","yes","stabil","stable","resolved"]);
-const isOk = s => OK.has((s||"").trim().toLowerCase());
+const SUCCESS_PREFIXES = ["ok","solved","fixed","yes","stabil","stable","resolved","berjaya","selesai"];
+function isOk(action) {
+  if (action && typeof action.success === "boolean") return action.success;
+  const s = ((action && action.outcome) || "").trim().toLowerCase();
+  return SUCCESS_PREFIXES.some(p => s.startsWith(p));
+}
 
 let demo = {
   cases: [
@@ -113,8 +117,8 @@ function fingerprints(d){
   for (const c of d.cases||[]){
     const acts=c.actions||[];
     if(!acts.length) continue;
-    if(!isOk(acts[0].outcome)) wrong[acts[0].hypothesis]=(wrong[acts[0].hypothesis]||0)+1;
-    for(const a of acts) if(isOk(a.outcome)) right[a.hypothesis]=(right[a.hypothesis]||0)+1;
+    if(!isOk(acts[0])) wrong[acts[0].hypothesis]=(wrong[acts[0].hypothesis]||0)+1;
+    for(const a of acts) if(isOk(a)) right[a.hypothesis]=(right[a.hypothesis]||0)+1;
   }
   const sorted = o => Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,5);
   $("wrong").innerHTML = sorted(wrong).map(([h,n])=>bar(h,n,"bad",Math.max(...Object.values(wrong)))).join("") || '<p class="text-slate-500">not enough data yet</p>';
@@ -129,9 +133,9 @@ function bar(label,n,color,max){
 function cases(d){
   $("cases").innerHTML = (d.cases||[]).slice().reverse().map(c=>{
     const solved=c.status==="solved";
-    const rows=(c.actions||[]).map((a,i)=>`<div class="pl-4 border-l-2 ${isOk(a.outcome)?'border-green-500':'border-rose-500'} py-1">
+    const rows=(c.actions||[]).map((a,i)=>`<div class="pl-4 border-l-2 ${isOk(a)?'border-green-500':'border-rose-500'} py-1">
       <p class="mono text-xs text-slate-500">${i+1}. ${esc(a.hypothesis)}</p>
-      <p class="text-sm">→ ${esc(a.action)} <span class="${isOk(a.outcome)?'good':'bad'}">→ ${esc(a.outcome)}</span> <span class="mono text-xs text-slate-500">conf ${a.confidence}/5</span></p></div>`).join("");
+      <p class="text-sm">→ ${esc(a.action)} <span class="${isOk(a)?'good':'bad'}">→ ${esc(a.outcome)}</span> <span class="mono text-xs text-slate-500">conf ${a.confidence}/5</span></p></div>`).join("");
     return `<div class="border-b border-slate-800 pb-4 last:border-0">
       <div class="flex items-center gap-3"><span class="${solved?'good':'bad'} font-bold">${solved?'✓':'…'}</span>
         <p class="font-semibold">${esc(c.symptom)}</p><span class="mono text-xs text-slate-500 ml-auto">${(c.created||'').slice(0,10)}</span></div>

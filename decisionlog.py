@@ -58,6 +58,21 @@ def ask_confidence():
         print("  enter a number from 1 to 5")
 
 
+SUCCESS_PREFIXES = (
+    "ok", "solved", "fixed", "yes", "stabil", "stable", "resolved",
+    "berjaya", "selesai",
+)
+
+
+def is_success(action):
+    """One shared classifier. Structured field wins; old data falls back
+    to a prefix match on outcome (never 'contains': 'volts ok' is failure)."""
+    if "success" in action:
+        return bool(action["success"])
+    outcome = (action.get("outcome") or "").strip().lower()
+    return any(outcome.startswith(p) for p in SUCCESS_PREFIXES)
+
+
 # ---------------------------------------------------------------- commands
 
 def cmd_new(args, data):
@@ -85,6 +100,7 @@ def cmd_act(args, data):
     hypothesis = prompt("hipotesis / hypothesis")
     action = prompt("tindakan / action")
     outcome = prompt("hasil / outcome")
+    success = prompt("hipotesis ni betul? / hypothesis correct? (y/n)", "n").lower() in ("y", "yes")
     confidence = ask_confidence()
     solved = prompt("selesai? (y/n)", "n").lower() in ("y", "yes")
 
@@ -93,6 +109,7 @@ def cmd_act(args, data):
         "hypothesis": hypothesis,
         "action": action,
         "outcome": outcome,
+        "success": success,
         "confidence": confidence,
         "time": now(),
     })
@@ -140,7 +157,7 @@ def cmd_stats(args, data):
         if c["status"] != "solved":
             continue
         for a in c["actions"]:
-            if a["outcome"].strip().lower() in ("ok", "solved", "fixed", "yes", "stabil", "stabil"):
+            if is_success(a):
                 good[a["hypothesis"]] += 1
             else:
                 bad[a["hypothesis"]] += 1
@@ -159,10 +176,10 @@ def cmd_signature(args, data):
         if not actions:
             continue
         first = actions[0]
-        if first["outcome"].strip().lower() not in ("ok", "solved", "fixed", "yes", "stabil"):
+        if not is_success(first):
             wrong_first[first["hypothesis"]] += 1
         for a in actions:
-            if a["outcome"].strip().lower() in ("ok", "solved", "fixed", "yes", "stabil"):
+            if is_success(a):
                 right_any[a["hypothesis"]] += 1
 
     if not wrong_first and not right_any:
