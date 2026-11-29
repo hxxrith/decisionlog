@@ -57,7 +57,7 @@ python decisionlog.py signature
 python decisionlog.py export --output data.json
 ```
 
-Then open `viewer.html` in a browser (or deploy it to GitHub Pages) and load the exported `data.json`.
+Then open `index.html` in a browser (or deploy it to GitHub Pages) and load the exported `data.json`.
 
 ---
 
@@ -92,7 +92,7 @@ The included [`example.json`](example.json) has six cases so the dashboard shows
 ```
 decisionlog/
 ├── decisionlog.py   # CLI — new, act, list, stats, signature, export
-├── viewer.html      # dashboard — stats, fingerprint, case history
+├── index.html       # dashboard — stats, fingerprint, case history
 ├── example.json     # sample data (6 troubleshooting cases)
 ├── LICENSE          # MIT
 └── README.md
