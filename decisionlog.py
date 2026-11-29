@@ -79,7 +79,7 @@ def cmd_new(args, data):
     case = {
         "id": len(data["cases"]) + 1,
         "created": now(),
-        "symptom": prompt("gejala / symptom"),
+        "symptom": prompt("symptom"),
         "environment": prompt("environment (PC/server/network)", "pc"),
         "hypotheses": [],
         "actions": [],
@@ -97,12 +97,12 @@ def cmd_act(args, data):
     if case["status"] == "solved":
         die("last case is already solved - run 'new' to start another")
 
-    hypothesis = prompt("hipotesis / hypothesis")
-    action = prompt("tindakan / action")
-    outcome = prompt("hasil / outcome")
-    success = prompt("hipotesis ni betul? / hypothesis correct? (y/n)", "n").lower() in ("y", "yes")
+    hypothesis = prompt("hypothesis")
+    action = prompt("action")
+    outcome = prompt("outcome")
+    success = prompt("was this hypothesis correct? (y/n)", "n").lower() in ("y", "yes")
     confidence = ask_confidence()
-    solved = prompt("selesai? (y/n)", "n").lower() in ("y", "yes")
+    solved = prompt("solved? (y/n)", "n").lower() in ("y", "yes")
 
     case["hypotheses"].append(hypothesis)
     case["actions"].append({

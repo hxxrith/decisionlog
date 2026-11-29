@@ -37,16 +37,17 @@ Python 3.8+, standard library only. Data lives at `~/.decisionlog.json` by defau
 ```bash
 # start a case
 python decisionlog.py new
-? Gejala / symptom: PC shutdown sendiri bila gaming
+? Symptom: PC shuts down by itself while gaming
 ? Environment (PC/server/network) [pc]: pc
 
 # log what you tried (repeat until solved)
 python decisionlog.py act
-? Hipotesis / hypothesis: PSU tak cukup watt
-? Tindakan / action: tukar PSU 550W → 750W
-? Hasil / outcome: masih shutdown
+? Hypothesis: PSU insufficient wattage
+? Action: swapped PSU 550W -> 750W
+? Outcome: still shuts down
+? Was this hypothesis correct? (y/n) [n]: n
 ? Confidence (1-5) [3]: 4
-? Selesai? (y/n) [n]: n
+? Solved? (y/n) [n]: n
 
 # inspect
 python decisionlog.py list
@@ -69,12 +70,12 @@ $ python decisionlog.py signature
 Your troubleshooting fingerprint
 
 Most common WRONG first guess:
-  ⚠ 3×  PSU tak cukup watt
-  ⚠ 1×  failed drive
+  ⚠ 3×  PSU insufficient wattage
+  ⚠ 2×  failed drive
 
 Most reliable hypothesis:
   ✓ 3×  CPU thermal throttling
-  ✓ 2×  loose cable
+  ✓ 1×  loose cable
 ```
 
 The included [`example.json`](example.json) has six cases so the dashboard shows something immediately.

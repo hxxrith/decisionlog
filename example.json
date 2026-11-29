@@ -2,45 +2,45 @@
   "cases": [
     {
       "created": "2026-11-30T02:10:00+00:00",
-      "symptom": "PC shutdown sendiri bila gaming, 5-10 minit",
+      "symptom": "PC shuts down by itself while gaming, after 5-10 minutes",
       "environment": "pc",
       "status": "solved",
       "actions": [
         {
-          "hypothesis": "PSU tak cukup watt",
-          "action": "tukar PSU 550W → 750W",
-          "outcome": "masih shutdown",
+          "hypothesis": "PSU insufficient wattage",
+          "action": "swapped PSU 550W -> 750W",
+          "outcome": "still shuts down",
           "confidence": 4
         },
         {
           "hypothesis": "CPU thermal throttling",
-          "action": "ganti thermal paste + clean heatsink",
-          "outcome": "OK, 2 jam stabil",
+          "action": "replaced thermal paste and cleaned heatsink",
+          "outcome": "OK, stable for 2 hours",
           "confidence": 5
         }
       ]
     },
     {
       "created": "2026-11-28T09:20:00+00:00",
-      "symptom": "PC mati mendadak bila render",
+      "symptom": "PC dies suddenly while rendering",
       "environment": "pc",
       "status": "solved",
       "actions": [
         {
-          "hypothesis": "PSU tak cukup watt",
-          "action": "tukar PSU",
-          "outcome": "tak berkesan",
+          "hypothesis": "PSU insufficient wattage",
+          "action": "swapped PSU",
+          "outcome": "no effect",
           "confidence": 3
         },
         {
           "hypothesis": "RAM fault",
-          "action": "swap RAM stick",
-          "outcome": "masih mati",
+          "action": "swapped RAM stick",
+          "outcome": "still dies",
           "confidence": 2
         },
         {
           "hypothesis": "CPU thermal throttling",
-          "action": "clean fan + paste",
+          "action": "cleaned fan and reapplied paste",
           "outcome": "OK",
           "confidence": 5
         }
@@ -48,19 +48,19 @@
     },
     {
       "created": "2026-11-25T14:02:00+00:00",
-      "symptom": "PC shutdown bila stress test",
+      "symptom": "PC shuts down under stress test",
       "environment": "pc",
       "status": "solved",
       "actions": [
         {
-          "hypothesis": "PSU tak cukup watt",
-          "action": "check PSU dengan multimeter",
+          "hypothesis": "PSU insufficient wattage",
+          "action": "checked PSU with a multimeter",
           "outcome": "volts ok",
           "confidence": 2
         },
         {
           "hypothesis": "CPU thermal throttling",
-          "action": "undervolt + clean",
+          "action": "undervolted and cleaned",
           "outcome": "OK",
           "confidence": 4
         }
@@ -68,19 +68,19 @@
     },
     {
       "created": "2026-11-22T11:30:00+00:00",
-      "symptom": "Storage lead + click sound, data tak readable",
+      "symptom": "Storage clicks, data unreadable",
       "environment": "pc",
       "status": "solved",
       "actions": [
         {
           "hypothesis": "failed drive",
-          "action": "ganti HDD baru",
-          "outcome": "tak berkesan",
+          "action": "replaced HDD",
+          "outcome": "no effect",
           "confidence": 3
         },
         {
           "hypothesis": "loose cable",
-          "action": "tukar SATA cable",
+          "action": "replaced SATA cable",
           "outcome": "OK",
           "confidence": 5
         }
@@ -88,19 +88,19 @@
     },
     {
       "created": "2026-11-20T08:15:00+00:00",
-      "symptom": "Storage device tak detect dalam BIOS",
+      "symptom": "Storage device not detected in BIOS",
       "environment": "pc",
       "status": "solved",
       "actions": [
         {
           "hypothesis": "failed drive",
-          "action": "RMA drive",
+          "action": "RMA'd the drive",
           "outcome": "drive okay",
           "confidence": 2
         },
         {
           "hypothesis": "incorrect BIOS setting",
-          "action": "reset RAID→AHCI",
+          "action": "reset RAID to AHCI",
           "outcome": "OK",
           "confidence": 4
         }
@@ -108,19 +108,19 @@
     },
     {
       "created": "2026-11-18T16:45:00+00:00",
-      "symptom": "Blue screen random, memory error",
+      "symptom": "Random blue screens, memory error",
       "environment": "pc",
       "status": "solved",
       "actions": [
         {
           "hypothesis": "RAM fault",
-          "action": "MemTest86",
-          "outcome": "tak jumpi error",
+          "action": "ran MemTest86",
+          "outcome": "no errors found",
           "confidence": 3
         },
         {
           "hypothesis": "incorrect driver",
-          "action": "rollback driver",
+          "action": "rolled back driver",
           "outcome": "OK",
           "confidence": 4
         }
