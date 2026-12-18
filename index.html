@@ -4,17 +4,44 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>decisionlog — your troubleshooting fingerprint</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-  body { font-family: 'Inter', sans-serif; background: #0b0f17; color: #e6edf6; }
-  .mono { font-family: 'JetBrains Mono', monospace; }
+  body { margin:0; font-family: system-ui, sans-serif; background: #0b0f17; color: #e6edf6; }
+  .mono { font-family: ui-monospace, monospace; }
   .card { background: #121826; border: 1px solid #1e293b; }
   .accent { color: #7dd3fc; }
   .good { color: #4ade80; }
   .bad { color: #fb7185; }
   input[type=file]::file-selector-button { background:#1e293b; color:#e6edf6; border:1px solid #334155; border-radius:.5rem; padding:.4rem .8rem; cursor:pointer; }
+  * { box-sizing:border-box; }
+  h1,h2,p { margin:0; }
+  .p-6 { padding:1.5rem; } .p-5 { padding:1.25rem; } .pb-6 { padding-bottom:1.5rem; }
+  .min-h-screen { min-height:100vh; } .max-w-5xl { max-width:64rem; }
+  .max-w-2xl { max-width:42rem; } .max-w-xs { max-width:min(100%,20rem); }
+  .mx-auto { margin-inline:auto; } .ml-auto { margin-inline-start:auto; }
+  .mt-1 { margin-top:.25rem; } .mt-2 { margin-top:.5rem; } .mt-3 { margin-top:.75rem; }
+  .mb-1 { margin-bottom:.25rem; } .mb-5 { margin-bottom:1.25rem; }
+  .space-y-8 > * + * { margin-top:2rem; } .space-y-5 > * + * { margin-top:1.25rem; }
+  .space-y-2 > * + * { margin-top:.5rem; } .space-y-1 > * + * { margin-top:.25rem; }
+  .text-xs { font-size:.75rem; } .text-sm { font-size:.875rem; } .text-xl { font-size:1.25rem; }
+  .text-3xl { font-size:1.875rem; } .text-4xl { font-size:2.25rem; }
+  .font-bold { font-weight:700; } .font-semibold { font-weight:600; } .font-extrabold { font-weight:800; }
+  .tracking-tight { letter-spacing:-.025em; } .tracking-wide { letter-spacing:.025em; }
+  .text-slate-400 { color:#94a3b8; } .text-slate-500 { color:#99a6b9; } .text-slate-600 { color:#8797ad; }
+  .uppercase { text-transform:uppercase; } .text-center { text-align:center; }
+  .flex { display:flex; } .flex-col { flex-direction:column; } .grid { display:grid; } .block { display:block; }
+  .items-center { align-items:center; } .justify-between { justify-content:space-between; }
+  .gap-4 { gap:1rem; } .gap-3 { gap:.75rem; } .grid-cols-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .rounded-2xl { border-radius:1rem; } .rounded-xl { border-radius:.75rem; }
+  .cursor-pointer { cursor:pointer; } .bar-track,.bar-fill { height:.5rem; border-radius:1rem; }
+  .bar-track { background:#1e293b; } .bar-fill { background:currentColor; }
+  .case { border-bottom:1px solid #1e293b; padding-bottom:1rem; overflow-wrap:anywhere; }
+  .case:last-child { border-bottom:0; } .case-action { padding:.25rem 0 .25rem 1rem; border-left:2px solid #fb7185; }
+  .case-action.success { border-left-color:#4ade80; }
+  @media (min-width:768px) {
+    body { padding:2.5rem !important; }
+    header { flex-direction:row !important; align-items:flex-end; justify-content:space-between; }
+    #stats { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  }
 </style>
 </head>
 <body class="min-h-screen p-6 md:p-10">
@@ -196,60 +223,129 @@ let demo = {
 };
 
 const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const text = (value, max) => typeof value === "string" && value.length <= max;
+const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const MAX_FILE_SIZE = 4 * 1024 * 1024;
+const MAX_ACTIONS = 10000;
 
-function stats(d){
-  const c = d.cases||[];
-  const solved = c.filter(x=>x.status==="solved");
-  const actions = c.flatMap(x=>x.actions||[]);
-  const att = solved.map(x=>(x.actions||[]).length);
-  const cards = [
-    ["Total cases", c.length, ""],
-    ["Solved", solved.length, "good"],
-    ["Unsolved", c.length-solved.length, "bad"],
-    ["Avg attempts", att.length ? (att.reduce((a,b)=>a+b,0)/att.length).toFixed(1) : "—", "accent"],
-  ];
-  $("stats").innerHTML = cards.map(([l,v,k])=>
-    `<div class="card rounded-xl p-5"><p class="text-slate-400 text-xs uppercase tracking-wide">${l}</p><p class="text-3xl font-extrabold mt-2 ${k}">${v}</p></div>`).join("");
-}
-
-function fingerprints(d){
-  const wrong={}, right={};
-  for (const c of d.cases||[]){
-    const acts=c.actions||[];
-    if(!acts.length) continue;
-    if(!isOk(acts[0])) wrong[acts[0].hypothesis]=(wrong[acts[0].hypothesis]||0)+1;
-    for(const a of acts) if(isOk(a)) right[a.hypothesis]=(right[a.hypothesis]||0)+1;
+function validate(d) {
+  if (!object(d) || !Array.isArray(d.cases) || d.cases.length > 2000) {
+    throw new Error("expected a cases array with at most 2000 entries");
   }
-  const sorted = o => Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  $("wrong").innerHTML = sorted(wrong).map(([h,n])=>bar(h,n,"bad",Math.max(...Object.values(wrong)))).join("") || '<p class="text-slate-500">not enough data yet</p>';
-  $("right").innerHTML = sorted(right).map(([h,n])=>bar(h,n,"good",Math.max(...Object.values(right)))).join("") || '<p class="text-slate-500">not enough data yet</p>';
-}
-function bar(label,n,color,max){
-  const w=Math.max(8,Math.round(n/max*100));
-  return `<div><div class="flex justify-between text-sm mb-1"><span>${esc(label)}</span><span class="${color} mono">${n}×</span></div>
-    <div class="h-2 rounded-full bg-slate-800"><div class="h-2 rounded-full bg-current ${color}" style="width:${w}%"></div></div></div>`;
+  let actionCount = 0;
+  for (const [i, c] of d.cases.entries()) {
+    if (!object(c) || !text(c.symptom, 4000) || !text(c.created, 64)
+        || !/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(c.created)
+        || !Number.isFinite(Date.parse(c.created))
+        || !["solved", "open"].includes(c.status) || !Array.isArray(c.actions)) {
+      throw new Error("invalid case #" + (i + 1));
+    }
+    actionCount += c.actions.length;
+    if (actionCount > MAX_ACTIONS) throw new Error("too many actions");
+    for (const a of c.actions) {
+      if (!object(a) || !text(a.hypothesis, 4000) || !text(a.action, 4000)
+          || !text(a.outcome, 4000) || !Number.isInteger(a.confidence)
+          || a.confidence < 1 || a.confidence > 5
+          || (a.success !== undefined && typeof a.success !== "boolean")) {
+        throw new Error("invalid action in case #" + (i + 1));
+      }
+    }
+  }
+  return d;
 }
 
-function cases(d){
-  $("cases").innerHTML = (d.cases||[]).slice().reverse().map(c=>{
-    const solved=c.status==="solved";
-    const rows=(c.actions||[]).map((a,i)=>`<div class="pl-4 border-l-2 ${isOk(a)?'border-green-500':'border-rose-500'} py-1">
-      <p class="mono text-xs text-slate-500">${i+1}. ${esc(a.hypothesis)}</p>
-      <p class="text-sm">→ ${esc(a.action)} <span class="${isOk(a)?'good':'bad'}">→ ${esc(a.outcome)}</span> <span class="mono text-xs text-slate-500">conf ${a.confidence}/5</span></p></div>`).join("");
-    return `<div class="border-b border-slate-800 pb-4 last:border-0">
-      <div class="flex items-center gap-3"><span class="${solved?'good':'bad'} font-bold">${solved?'✓':'…'}</span>
-        <p class="font-semibold">${esc(c.symptom)}</p><span class="mono text-xs text-slate-500 ml-auto">${(c.created||'').slice(0,10)}</span></div>
-      <div class="mt-3 space-y-1">${rows}</div></div>`;
-  }).join("") || '<p class="text-slate-500">no cases yet — run decisionlog new</p>';
+function el(tag, classes, value) {
+  const node = document.createElement(tag);
+  node.className = classes;
+  if (value !== undefined) node.textContent = String(value);
+  return node;
 }
 
-function render(d){ stats(d); fingerprints(d); cases(d); }
+function stats(d) {
+  const solved = d.cases.filter(c => c.status === "solved");
+  const avg = solved.length
+    ? (solved.reduce((sum,c) => sum+c.actions.length, 0) / solved.length).toFixed(1)
+    : "—";
+  const cards = [
+    ["Total cases", d.cases.length, ""],
+    ["Solved", solved.length, "good"],
+    ["Unsolved", d.cases.length-solved.length, "bad"],
+    ["Avg attempts", avg, "accent"],
+  ];
+  $("stats").replaceChildren(...cards.map(([label,value,tone]) => {
+    const card = el("div","card rounded-xl p-5");
+    card.append(el("p","text-slate-400 text-xs uppercase tracking-wide",label),
+      el("p","text-3xl font-extrabold mt-2 "+tone,value));
+    return card;
+  }));
+}
 
-$("file").addEventListener("change", async e=>{
-  const f=e.target.files[0]; if(!f) return;
-  try { render(JSON.parse(await f.text())); }
-  catch(err){ alert("invalid JSON: "+err.message); }
+function fingerprints(d) {
+  const wrong = new Map(), right = new Map();
+  const add = (map, label) => map.set(label,(map.get(label)||0)+1);
+  for (const c of d.cases) {
+    if (c.actions.length && !isOk(c.actions[0])) add(wrong,c.actions[0].hypothesis);
+    for (const a of c.actions) if (isOk(a)) add(right,a.hypothesis);
+  }
+  for (const [id,map,tone] of [["wrong",wrong,"bad"],["right",right,"good"]]) {
+    const rows = Array.from(map).sort((a,b) => b[1]-a[1]).slice(0,5);
+    $(id).replaceChildren(...(rows.length
+      ? rows.map(([label,count]) => bar(label,count,tone,rows[0][1]))
+      : [el("p","text-slate-500","not enough data yet")]));
+  }
+}
+
+function bar(label,count,tone,max) {
+  const outer = el("div","");
+  const line = el("div","flex justify-between text-sm mb-1");
+  line.append(el("span","",label),el("span",tone+" mono",count+"×"));
+  const track = el("div","bar-track");
+  const fill = el("div","bar-fill "+tone);
+  fill.style.width = Math.max(8,Math.round(count/max*100))+"%";
+  track.append(fill);
+  outer.append(line,track);
+  return outer;
+}
+
+function cases(d) {
+  const nodes = d.cases.slice().reverse().map(c => {
+    const solved = c.status === "solved";
+    const outer = el("div","case");
+    const heading = el("div","flex items-center gap-3");
+    heading.append(el("span",(solved?"good":"bad")+" font-bold",solved?"✓":"…"),
+      el("p","font-semibold",c.symptom),
+      el("span","mono text-xs text-slate-500 ml-auto",c.created.slice(0,10)));
+    const rows = el("div","mt-3 space-y-1");
+    for (const [i,a] of c.actions.entries()) {
+      const ok = isOk(a);
+      const row = el("div","case-action"+(ok?" success":""));
+      const summary = el("p","text-sm","→ "+a.action);
+      summary.append(" ", el("span",ok?"good":"bad","→ "+a.outcome),
+        " ", el("span","mono text-xs text-slate-500","conf "+a.confidence+"/5"));
+      row.append(el("p","mono text-xs text-slate-500",(i+1)+". "+a.hypothesis),summary);
+      rows.append(row);
+    }
+    outer.append(heading,rows);
+    return outer;
+  });
+  $("cases").replaceChildren(...(nodes.length ? nodes :
+    [el("p","text-slate-500","no cases yet — run decisionlog new")]));
+}
+
+function render(d) { validate(d); stats(d); fingerprints(d); cases(d); }
+
+let importRequest = 0;
+$("file").addEventListener("change", async e => {
+  const request = ++importRequest;
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    if (file.size > MAX_FILE_SIZE) throw new Error("file exceeds 4 MiB");
+    const contents = await file.text();
+    if (request === importRequest) render(JSON.parse(contents));
+  } catch (err) {
+    if (request === importRequest) alert("Invalid decision log: "+err.message);
+  }
 });
 
 render(demo); // preview until a real file is loaded
